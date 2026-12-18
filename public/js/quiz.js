@@ -27,6 +27,7 @@
     quizProgress: document.getElementById('quizProgress'),
     progressFill: document.getElementById('progressFill'),
     answeredText: document.getElementById('answeredText'),
+    answerCardButtons: document.getElementById('answerCardButtons'),
     questionCard: document.getElementById('questionCard'),
     questionTags: document.getElementById('questionTags'),
     questionTitle: document.getElementById('questionTitle'),
@@ -130,6 +131,7 @@
     els.optionsList.replaceChildren();
     els.reviewList.replaceChildren();
     els.questionTags.replaceChildren();
+    els.answerCardButtons.replaceChildren();
     resetScoreRing();
   }
 
@@ -158,6 +160,7 @@
       state.answers = new Array(QUIZ_SIZE).fill(null);
 
       showView('quiz');
+      renderAnswerCard();
       renderQuestion({ focus: false });
     } catch (error) {
       els.errorMessage.textContent = error instanceof RequestError
@@ -199,6 +202,7 @@
     renderOptions(question);
     updateProgress();
     updateNavigation();
+    updateAnswerCard();
 
     els.questionCard.classList.remove('is-entering');
     void els.questionCard.offsetWidth;
@@ -303,6 +307,37 @@
 
     state.currentIndex = index;
     renderQuestion({ focus });
+  }
+
+  function renderAnswerCard() {
+    const fragment = document.createDocumentFragment();
+
+    state.questions.forEach((question, index) => {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'answer-card-button';
+      button.textContent = String(index + 1);
+      button.addEventListener('click', () => goToQuestion(index));
+      fragment.append(button);
+    });
+
+    els.answerCardButtons.replaceChildren(fragment);
+    updateAnswerCard();
+  }
+
+  function updateAnswerCard() {
+    Array.from(els.answerCardButtons.children).forEach((button, index) => {
+      const answered = typeof state.answers[index] === 'string';
+      const current = index === state.currentIndex;
+
+      button.classList.toggle('is-answered', answered);
+      button.classList.toggle('is-current', current);
+      button.setAttribute('aria-current', current ? 'step' : 'false');
+      button.setAttribute(
+        'aria-label',
+        `第 ${index + 1} 题${answered ? '，已作答' : ''}${current ? '，当前题' : ''}`,
+      );
+    });
   }
 
   function setOptionsDisabled(disabled) {
@@ -596,6 +631,7 @@
 
     updateProgress();
     updateNavigation();
+    updateAnswerCard();
   });
 
   els.prevButton.addEventListener('click', () => {
